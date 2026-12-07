@@ -1,6 +1,6 @@
 # Using Dolphin Tracker
 
-This guide assumes the software, its dependencies, model weights, and configuration are already available. See the [installation and configuration guide](installation.md). Commands below are run from the repository root, with the appropriate environment activated. Replace example paths and values with your own; quote paths containing spaces.
+This guide assumes the software, dependencies, model weights, and configuration are already available. See the [installation and configuration guide](installation.md). Run commands from the repository root with the appropriate environment activated. Replace example paths and values with your own, and quote paths containing spaces.
 
 ## Contents
 
@@ -54,7 +54,7 @@ For tracking without an annotated video, omit `--prediction_video`:
 python track_from_video.py "/path/to/video.mp4"
 ```
 
-For a video file, the program uses FFmpeg to extract individual frames as JPEG images into a dataset directory, then runs tracking and orientation prediction and writes results. If requested, it then generates the prediction video. With the checked-in defaults, `video.mp4` produces frames such as `../data/extracted/video/images/video_000001.jpg`. FFmpeg's generated filenames start at `000001`; the output `FrameIndex` still starts at zero. Frame extraction is automatic for video input; the `--break_apart` flag is not required.
+For a video file, the program uses FFmpeg to extract frames as JPEG images into a dataset directory. It then runs tracking and orientation prediction, writes the results, and generates a prediction video if requested. With the checked-in defaults, `video.mp4` produces frames such as `../data/extracted/video/images/video_000001.jpg`. FFmpeg's generated filenames start at `000001`; the output `FrameIndex` still starts at zero. Extraction is automatic for video input; `--break_apart` is not required.
 
 **Important:** The current code does **not** check for an existing dataset and skip extraction automatically. Passing the video file again invokes FFmpeg again, even if the frame directory already exists, and existing numbered frames are overwritten without a prompt. Videos with the same filename stem also share the extracted-frames location, even when they are in different input directories. Existing frames not replaced by the new extraction can remain, and the program does not check FFmpeg's return code, so a failed extraction may leave old or incomplete frames in use. Check the dataset before reusing it.
 
@@ -89,7 +89,7 @@ Specify a different output directory with `--output`:
 python track_from_video.py "/path/to/video.mp4" --prediction_video --output "/path/to/results/run1"
 ```
 
-With this example, the output directory is `run1` and the output filenames use `run1` rather than `video` as their prefix. Without `--output`, every run of the same video filename stem goes to the same default folder, regardless of changed options, and can overwrite previous results. This default helps avoid accumulating potentially very large outputs. For substantively different runs, specify a distinct output directory for each run. Reusing an output directory can also leave older files that the new run did not regenerate, so its contents may not all belong to the same run. `--output` does not change the extracted-frames location.
+In this example, the output directory is `run1`, and output filenames use `run1` rather than `video` as their prefix. Without `--output`, every run with the same video filename stem goes to the same default folder, regardless of changed options, and can overwrite previous results. This default helps avoid accumulating potentially very large outputs. For substantively different runs, specify a distinct output directory for each run. Reusing a directory can also leave older files that the new run did not regenerate, so its contents may not all belong to the same run. `--output` does not change the extracted-frames location.
 
 ### Researcher CSV columns
 
@@ -135,7 +135,9 @@ python track_from_video.py "/path/to/video.mp4" -pv --resize_ratio 0.5
 python track_from_video.py "/path/to/video.mp4" -pv --resize_width 1280
 ```
 
-Use only one resize option. Resizing affects generated videos, not the input frames used for tracking. The checked-in default ratio is `0.25`; settings can override it. The generated video is written at 30 frames per second.
+Use only one resize option. Resizing affects generated videos, not the input frames used for tracking. The checked-in default ratio is `0.25`; settings can override it.
+
+**Known limitation:** Generated videos are written at 30 frames per second regardless of the source frame rate. If the source uses a different frame rate, playback speed and duration will differ. Source audio is not included.
 
 #### Ground truth video
 
@@ -182,11 +184,11 @@ See the [drone profile and SRT guide](drone-profiles.md) for profile selection, 
 
 Orientation predictions can sometimes point approximately 180 degrees away from the animal's likely direction. To reduce these reversals, the program compares each prediction with a window of observations for the same tracked individual. If at least the specified fraction of that window points approximately opposite to the current prediction, it flips the current angle by 180 degrees. It then applies a centered moving average to the filtered orientation vectors to smooth the result. The CSV retains the raw, filtered, and smoothed values.
 
-The default values below have shown the most reliability across different datasets. The options can be overridden in settings or for a run to experiment:
+The defaults below have shown the most reliability across different datasets. Override them in settings or for an individual run to experiment:
 
 - `--neighbor_window 120` considers up to 120 observations for the same individual, including the current observation. A larger window considers more of the track; a smaller one responds more locally.
-- `--angle_window 25` treats neighboring angles less than 25 degrees either side of the opposite direction as opposite: the tolerance is plus or minus 25 degrees, not 25 degrees total. Increasing it widens that tolerance.
-- `--angle_threshold 0.6` flips an angle when at least 60% of the observations in the window are opposite. Increasing it requires stronger agreement. Use a fraction above `0.5` and at most `1.0`; values less than 50% are not supported. The current program does not enforce this range.
+- `--angle_window 25` treats neighboring angles less than 25 degrees from the opposite direction as opposite: the tolerance is plus or minus 25 degrees, not 25 degrees total. Increasing it widens that tolerance.
+- `--angle_threshold 0.6` flips an angle when at least 60% of the observations in the window are opposite. Increasing it requires stronger agreement. Use a fraction above `0.5` and at most `1.0`; values of 50% or less are not supported. The current program does not enforce this range.
 - `--moving_avg_window 20` smooths the filtered orientation vectors over 20 observations. Larger windows smooth more; `1` effectively disables averaging.
 
 For example, to use a smaller neighborhood and a shorter smoothing window:

@@ -2,7 +2,7 @@
 
 ## Overview
 
-Dolphin Tracker is a computer vision tool for studying dolphins and their behavior in aerial drone footage. It was developed to help researchers turn a bird's-eye view of a group into observations of individual animals: where they are, how they move, and which way they are facing.
+Dolphin Tracker is a computer vision tool for studying dolphins and their behavior in aerial drone footage. It helps researchers turn a bird's-eye view of a group into observations of individual animals: where they are, how they move, and which way they are facing.
 
 The project grew out of research on the relationship between dolphins and fishers in Laguna, Brazil, where dolphins and people forage together (Cantor et al., 2023).[^1] Drone video offers a non-invasive perspective on these encounters and on the changing relationships within a group, but interpreting hours of footage frame by frame can be a substantial undertaking. Dolphin Tracker aims to make that material more accessible for research into social behavior, coordination, and movement.
 
@@ -22,7 +22,7 @@ See the [installation and configuration guide](docs/installation.md) for environ
 
 See the [full usage guide](docs/usage.md) for input formats, outputs, examples, and all command-line options.
 
-These instructions assume Dolphin Tracker is already installed and configured. Run commands from the repository root, with the appropriate environment activated.
+This quick start assumes Dolphin Tracker is already installed and configured. Run commands from the repository root, with the appropriate environment activated.
 
 1. Make your input video available on the machine running the tracker. If you have a corresponding drone SRT file (a subtitle file containing drone flight data), make that available too.
 2. To process a video and create an annotated prediction video, run:
@@ -32,7 +32,7 @@ These instructions assume Dolphin Tracker is already installed and configured. R
    ```
 
 3. The tracker extracts frames, tracks dolphins, estimates orientations, and writes results. With the default settings, look in `../output/tracker/video/` for `video_output.csv` and `video_predictions.mp4`, where `video` is the input filename without its extension.
-4. To include information for converting measurements to meters, provide a corresponding SRT file with `--srt /path/to/video.srt` or a manual altitude with `--altitude METERS`. Select a drone profile with `--drone_config PROFILE` when appropriate.
+4. To convert measurements to meters, provide a corresponding SRT file with `--srt /path/to/video.srt` or a manual altitude with `--altitude METERS`. Select an appropriate drone profile with `--drone_config PROFILE`.
 5. Run `python track_from_video.py --help` for the available options.
 
 Paths and defaults can be changed through configuration. The output directory can also be set for a single run with `--output`.
