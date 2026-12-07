@@ -10,8 +10,8 @@ Dolphin Tracker detects and tracks dolphins in video and estimates their orienta
 
 These instructions assume Dolphin Tracker is already installed and configured. Run commands from the repository root, with the appropriate environment activated.
 
-1. Make your input video available on the machine running the tracker. If you have a corresponding drone SRT file, make that available too.
-2. To track the video and create an annotated prediction video, run:
+1. Make your input video available on the machine running the tracker. If you have a corresponding drone SRT file (a subtitle file containing drone flight data), make that available too.
+2. To process a video and create an annotated prediction video, run:
 
    ```bash
    python track_from_video.py /path/to/video.mp4 --prediction_video
