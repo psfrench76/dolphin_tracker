@@ -1,6 +1,6 @@
 # Using Dolphin Tracker
 
-This guide assumes the software, its dependencies, model weights, and configuration are already available. Installation and configuration instructions are planned separately. Commands below are run from the repository root, with the appropriate environment activated. Replace example paths and values with your own; quote paths containing spaces.
+This guide assumes the software, its dependencies, model weights, and configuration are already available. See the [installation and configuration guide](installation.md). Commands below are run from the repository root, with the appropriate environment activated. Replace example paths and values with your own; quote paths containing spaces.
 
 > **Draft:** Items marked **Review needed** require clarification before this guide is finalized.
 
@@ -121,7 +121,7 @@ python track_from_video.py "/path/to/video.mp4" --altitude 30 \
   --drone_config dji_phantom_4_pro_v2 --calibration 1.1
 ```
 
-See the [drone profile guide](drone-profiles.md) for the planned profile-creation documentation. **Review needed:** Explain how to select or validate a profile and calibration factor, and which SRT files are supported in practice. The altitude and calibration values above are examples, not recommendations.
+See the [drone profile guide](drone-profiles.md) for profile creation and calibration. **Review needed:** Explain how to select or validate a profile and calibration factor, and which SRT files are supported in practice. The altitude and calibration values above are examples, not recommendations.
 
 ## Orientation filtering
 
@@ -131,7 +131,7 @@ The default values below have shown the most reliability across different datase
 
 - `--neighbor_window 120` considers up to 120 observations for the same individual, including the current observation. A larger window considers more of the track; a smaller one responds more locally.
 - `--angle_window 25` treats neighboring angles less than 25 degrees either side of the opposite direction as opposite: the tolerance is plus or minus 25 degrees, not 25 degrees total. Increasing it widens that tolerance.
-- `--angle_threshold 0.6` flips an angle when at least 60% of the observations in the window are opposite. Increasing it requires stronger agreement. Use a fraction above `0.5` and at most `1.0`; values of 50% or less are not supported. The current program does not enforce this range.
+- `--angle_threshold 0.6` flips an angle when at least 60% of the observations in the window are opposite. Increasing it requires stronger agreement. Use a fraction above `0.5` and at most `1.0`; values less than 50% are not supported. The current program does not enforce this range.
 - `--moving_avg_window 20` smooths the filtered orientation vectors over 20 observations. Larger windows smooth more; `1` effectively disables averaging.
 
 For example, to use a smaller neighborhood and a shorter smoothing window:
@@ -166,7 +166,7 @@ Use `--ground_truth_video` (`-gv`) with a dataset directory, not a video file:
 python track_from_video.py "/path/to/dataset" --ground_truth_video
 ```
 
-This is generally useful with an already labeled dataset, often as part of retraining or evaluation, rather than ordinary video input. The dataset must contain `images/` and `labels/`; nonempty label files also need corresponding files in `tracks/`. This command still runs tracking before generating the ground truth video. `--prediction_video` and `--ground_truth_video` can be used together. Preparing labeled datasets will be covered in the planned training documentation.
+This is generally useful with an already labeled dataset, often as part of retraining or evaluation, rather than ordinary video input. The dataset must contain `images/` and `labels/`; nonempty label files also need corresponding files in `tracks/`. This command still runs tracking before generating the ground truth video. `--prediction_video` and `--ground_truth_video` can be used together. See the [training guide](training.md) for labeled dataset preparation.
 
 **Review needed:** Document the required ground truth file contents and how to interpret the visualization.
 

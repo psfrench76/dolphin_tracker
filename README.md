@@ -2,9 +2,13 @@
 
 Dolphin Tracker detects and tracks dolphins in video and estimates their orientations. It produces tabular results and can generate a video showing the tracking predictions.
 
+## Overview
+
+*Placeholder:* Project purpose and visual examples.
+
 ## Installation and configuration
 
-*Documentation coming soon.* This section will cover installation, model weights, environment setup, and configuration for running the software.
+See the [installation and configuration guide](docs/installation.md) for environment setup, model weights, and configuration. See also the [drone profile guide](docs/drone-profiles.md).
 
 ## Using Dolphin Tracker
 
@@ -27,12 +31,12 @@ Paths and defaults can be changed through configuration. The output directory ca
 
 ## Training
 
-*Documentation coming soon.* This section will cover preparing data and training models for readers familiar with machine learning workflows.
+See the [training guide](docs/training.md) for preparing data and training models.
 
 ## Contributing and technical documentation
 
-*Documentation coming soon.* This section will cover contributing, development workflows, and the software's technical design.
+See the [contribution guide](CONTRIBUTING.md) and [technical documentation](docs/technical.md) for development workflows and software design.
 
 ## Research paper and citation
 
-*Documentation coming soon.* This section will link to the research paper and provide citation information.
+*Placeholder:* Link to the research paper on arXiv and citation information.
