@@ -2,7 +2,22 @@
 
 This guide assumes the software, its dependencies, model weights, and configuration are already available. See the [installation and configuration guide](installation.md). Commands below are run from the repository root, with the appropriate environment activated. Replace example paths and values with your own; quote paths containing spaces.
 
-## 1. Prepare input
+## Contents
+
+- [Prepare input](#prepare-input)
+- [Run tracking](#run-tracking)
+- [Find and interpret results](#find-and-interpret-results)
+  - [Researcher CSV columns](#researcher-csv-columns)
+  - [Recorded run arguments](#recorded-run-arguments)
+- [Customize a run](#customize-a-run)
+  - [Generate videos](#generate-videos)
+    - [Prediction video](#prediction-video)
+    - [Ground truth video](#ground-truth-video)
+  - [Supply altitude and camera information](#supply-altitude-and-camera-information)
+  - [Adjust orientation filtering](#adjust-orientation-filtering)
+- [Command-line reference](#command-line-reference)
+
+## Prepare input
 
 Make the video accessible on the machine running the tracker. If you have a corresponding drone SRT file and want measurements in meters, make that file accessible as well.
 
@@ -23,9 +38,9 @@ Use the same padding width throughout so the filenames sort in frame order. Pass
 python track_from_video.py "/path/to/my_video" --prediction_video
 ```
 
-If frames are in a split such as `my_dataset/test/images/`, pass the split directory (`my_dataset/test`), not its parent. The program does not automatically select a split. For split directories named `train`, `val`, `valid`, or `test`, the default output name combines the parent and split names; see [Find the results](#3-find-the-results). The [training guide](training.md) covers labeled dataset formats and preparation.
+If frames are in a split such as `my_dataset/test/images/`, pass the split directory (`my_dataset/test`), not its parent. The program does not automatically select a split. For split directories named `train`, `val`, `valid`, or `test`, the default output name combines the parent and split names; see [Find and interpret results](#find-and-interpret-results). The [training guide](training.md) covers labeled dataset formats and preparation.
 
-## 2. Run tracking
+## Run tracking
 
 To track a video and generate an annotated prediction video:
 
@@ -51,7 +66,7 @@ python track_from_video.py "../data/extracted/video" --prediction_video
 
 You can similarly pass another properly formatted dataset directory. Paths above assume the checked-in default storage configuration and that commands are run from the repository root. Long videos and their extracted frames can require substantial time and disk space.
 
-## 3. Find the results
+## Find and interpret results
 
 With the checked-in defaults, running from the repository root on `video.mp4` writes results under `../output/tracker/video/` and extracted frames under `../data/extracted/video/images/`. These paths depend on the configured storage and directory settings. Dataset inputs named `train`, `val`, `valid`, or `test` use the parent directory name and split name together for the default output directory. For example, `../data/balanced4/test` uses `../output/tracker/balanced4_test/`.
 
@@ -105,46 +120,65 @@ Orientation angles describe the estimated head direction in the image: `0°` poi
 
 `track_from_video.py` writes `args.yaml` in the chosen output directory after preparing the input and before starting tracking. A failure during input preparation can therefore occur before it is written. The recorded file includes command-line arguments and selected paths, but `null` values for omitted options do not capture all effective settings; retain the configuration and model versions as well if a run must be reproducible. The lower-level `src/track.py` entry point does not write this argument file.
 
-## 4. Supply altitude and camera information
+## Customize a run
 
-To calculate measurements in meters, supply a corresponding SRT file or a manual altitude, and use an appropriate drone profile:
+### Generate videos
+
+#### Prediction video
+
+Use `--prediction_video` (`-pv`) to draw predicted tracks and orientations on the frames. By default, orientation arrows use the filtered, moving-average angle; `--video_raw_angle` (`-vra`) uses the raw predicted angle instead. This changes the video display, not which angles are calculated for the CSV.
+
+Resize the generated video using either a ratio or a target width in pixels:
+
+```bash
+python track_from_video.py "/path/to/video.mp4" -pv --resize_ratio 0.5
+python track_from_video.py "/path/to/video.mp4" -pv --resize_width 1280
+```
+
+Use only one resize option. Resizing affects generated videos, not the input frames used for tracking. The checked-in default ratio is `0.25`; settings can override it. The generated video is written at 30 frames per second.
+
+#### Ground truth video
+
+Use `--ground_truth_video` (`-gv`) with a dataset directory, not a video file:
+
+```bash
+python track_from_video.py "/path/to/dataset" --ground_truth_video
+```
+
+This is generally useful with an already labeled dataset, often as part of retraining or evaluation, rather than ordinary video input. The dataset must contain `images/` and `labels/`; nonempty label files also need corresponding files in `tracks/`. This command still runs tracking before generating the ground truth video. `--prediction_video` and `--ground_truth_video` can be used together. See the [training guide](training.md) for labeled dataset preparation, ground truth file contents, and interpreting the visualization.
+
+### Supply altitude and camera information
+
+To calculate measurements in meters, provide a corresponding SRT file or a constant altitude, together with an appropriate drone profile:
 
 ```bash
 python track_from_video.py "/path/to/video.mp4" --prediction_video \
   --srt "/path/to/video.srt" --drone_config dji_phantom_4_pro_v2
 ```
 
-The SRT reader expects every subtitle entry to contain bracketed relative altitude and focal length fields in the form `[rel_alt: 10.200 ...]` and `[focal_len : 240]`. It reads the digits at the start of `focal_len`, so decimal focal lengths are not read accurately. Check both fields and their formatting in a text editor before use; they are required even if the selected drone profile does not use focal length.
-
-See the [example SRT file](examples/drone-telemetry.srt) for a synthetic three-frame example modeled on a file used with the tracker. Its timestamps, locations, and other values are illustrative, not real flight data, and the file is not intended for use with the tracker. The SRT reader ignores timestamps and other fields; it only reads the relative altitude and focal length fields. The SRT file must be in UTF-8 encoding, which is standard for DJI subtitles.
-
-The reader matches subtitle indices to zero-based frame indices, not subtitle timestamps, assuming sequential entries correspond to video frames. It adds the configured estimated starting altitude to the relative altitude. For frames without matching SRT data, the program fills from the closest preceding entry, or a following entry if no preceding entry exists. Verify synchronization and the starting altitude for your recording; an SRT sampled at a different rate can produce incorrect measurements.
-
-DJI documents video subtitles as a camera feature, not a format unique to this project. Its [support reference](https://support.dji.com/help/content?customId=01700007391&spaceId=17&re=US&lang=en) lists focal-length data for the Mini 3 Pro, but not for the Phantom 4 Pro V2.0. Subtitle formats vary by model and firmware; the presence of a drone profile does not guarantee its subtitles are compatible with this parser. See the [drone profile and SRT guide](drone-profiles.md) for compatibility and frame alignment.
-
-If no suitable SRT is available, provide a constant altitude in meters:
+Or, without a suitable SRT file:
 
 ```bash
 python track_from_video.py "/path/to/video.mp4" --prediction_video \
   --altitude 30 --drone_config dji_phantom_4_pro_v2
 ```
 
-The manual altitude is applied to the full video. If both `--srt` and `--altitude` are provided, the manual altitude replaces the estimated altitude for conversion; the SRT data can still supply focal length. Some drone profiles require SRT focal-length data even when a manual altitude is provided. Without either altitude source, the program does not add the meter-conversion columns.
+Without either altitude source, the meter-conversion columns are not added. Manual altitude applies to the whole video and overrides SRT altitude if both are supplied; SRT focal length remains available for profiles that need it. Profiles using sensor-mode calculation require SRT focal-length data even with a manual altitude.
 
-Drone profiles are YAML files in `cfg/drones/` by default. They provide camera information used to estimate ground sampling distance (the ground distance represented by a pixel) for conversion to meters. For example, the supplied `dji_phantom_4_pro_v2` profile uses vertical camera field of view, while `dji_mini_3_pro` uses sensor dimensions and focal length from the SRT file; `phantom_focal` uses a fixed focal length. These modes have different data requirements. Give the profile name, with or without `.yaml`, rather than a full path. The checked-in default is `dji_phantom_4_pro_v2` unless settings override it.
+**SRT compatibility:** Each subtitle entry must contain bracketed `rel_alt` and `focal_len` fields, even if the profile does not use focal length. Decimal focal lengths are not read accurately. See the synthetic [example SRT](examples/drone-telemetry.srt) for the expected format; its values are illustrative, not for use with the tracker. The parser matches subtitle indices to frame indices, not timestamps, and adds the configured starting altitude to relative altitude. Missing entries are filled from the closest preceding entry, or the next available entry if there is no preceding one. Verify frame alignment and starting altitude before relying on the measurements.
 
-The supported calculation methods use different camera statistics, which are not necessarily standardized across manufacturers. Entering published specifications into a profile does not guarantee accurate measurements. In practice, new profiles require manual review and calibration before their results can be considered reliable.
+Subtitle formats vary by model and firmware, so a drone profile does not guarantee compatibility. [DJI's support reference](https://support.dji.com/help/content?customId=01700007391&spaceId=17&re=US&lang=en) lists focal-length data for the Mini 3 Pro, but not the Phantom 4 Pro V2.0.
 
-The `--calibration` option supplies a multiplier for the calculated ground sampling distance, overriding the profile's manual calibration factor:
+**Drone profiles:** Profiles in `cfg/drones/` describe camera properties used to convert pixels to meters. Pass the profile name, with or without `.yaml`; the checked-in default is `dji_phantom_4_pro_v2`. Profiles support different calculation methods and data requirements. Published camera specifications are not necessarily standardized across manufacturers, so new profiles require manual review and calibration before their measurements can be considered reliable. `--calibration` overrides the profile's calibration multiplier for a run:
 
 ```bash
 python track_from_video.py "/path/to/video.mp4" --altitude 30 \
   --drone_config dji_phantom_4_pro_v2 --calibration 1.1
 ```
 
-See the [drone profile and SRT guide](drone-profiles.md) for selecting, creating, validating, and calibrating profiles. The altitude and calibration values above are examples, not recommendations.
+See the [drone profile and SRT guide](drone-profiles.md) for profile selection, calibration, compatibility, and frame alignment. The example altitude and calibration values are not recommendations.
 
-## 5. Orientation filtering
+### Adjust orientation filtering
 
 Orientation predictions can sometimes point approximately 180 degrees away from the animal's likely direction. To reduce these reversals, the program compares each prediction with a window of observations for the same tracked individual. If at least the specified fraction of that window points approximately opposite to the current prediction, it flips the current angle by 180 degrees. It then applies a centered moving average to the filtered orientation vectors to smooth the result. The CSV retains the raw, filtered, and smoothed values.
 
@@ -164,32 +198,7 @@ python track_from_video.py "/path/to/video.mp4" -pv \
 
 These settings are illustrative. Filtering operates on tracked observations, which need not cover every video frame. It groups observations by track ID and does not check the distance between their centers. Consequently, a misassigned observation can affect both the reversal filter and moving average; filtering does not correct track IDs.
 
-## 6. Optional videos
-
-### Prediction video
-
-Use `--prediction_video` (`-pv`) to draw predicted tracks and orientations on the frames. By default, orientation arrows use the filtered, moving-average angle; `--video_raw_angle` (`-vra`) uses the raw predicted angle instead. This changes the video display, not which angles are calculated for the CSV.
-
-Resize the generated video using either a ratio or a target width in pixels:
-
-```bash
-python track_from_video.py "/path/to/video.mp4" -pv --resize_ratio 0.5
-python track_from_video.py "/path/to/video.mp4" -pv --resize_width 1280
-```
-
-Use only one resize option. Resizing affects generated videos, not the input frames used for tracking. The checked-in default ratio is `0.25`; settings can override it. The generated video is written at 30 frames per second.
-
-### Ground truth video
-
-Use `--ground_truth_video` (`-gv`) with a dataset directory, not a video file:
-
-```bash
-python track_from_video.py "/path/to/dataset" --ground_truth_video
-```
-
-This is generally useful with an already labeled dataset, often as part of retraining or evaluation, rather than ordinary video input. The dataset must contain `images/` and `labels/`; nonempty label files also need corresponding files in `tracks/`. This command still runs tracking before generating the ground truth video. `--prediction_video` and `--ground_truth_video` can be used together. See the [training guide](training.md) for labeled dataset preparation, ground truth file contents, and interpreting the visualization.
-
-## 7. Command-line reference
+## Command-line reference
 
 Run `python track_from_video.py --help` for the help text for the installed version. Defaults below are from `cfg/settings.yaml` and can be overridden by user settings.
 

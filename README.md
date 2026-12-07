@@ -1,16 +1,26 @@
 # Dolphin Tracker
 
-Dolphin Tracker detects and tracks dolphins in video and estimates their orientations. It produces tabular results and can generate a video showing the tracking predictions.
-
 ## Overview
 
-*Placeholder:* Project purpose and visual examples.
+Dolphin Tracker is a computer vision tool for studying dolphins and their behavior in aerial drone footage. It was developed to help researchers turn a bird's-eye view of a group into observations of individual animals: where they are, how they move, and which way they are facing.
+
+The project grew out of research on the relationship between dolphins and fishers in Laguna, Brazil, where dolphins and people forage together (Cantor et al., 2023).[^1] Drone video offers a non-invasive perspective on these encounters and on the changing relationships within a group, but interpreting hours of footage frame by frame can be a substantial undertaking. Dolphin Tracker aims to make that material more accessible for research into social behavior, coordination, and movement.
+
+The software combines dolphin detection, multi-object tracking, and orientation estimation in one pipeline. It produces a table of individual positions, identities, and orientations, along with information such as group counts and distances between animals. When suitable altitude and camera information are available, it can also estimate measurements in real-world units. An optional annotated video lets researchers see the predictions alongside the original footage.
+
+![Aerial view of dolphins and fishers, with predicted dolphin locations, track IDs, and orientation arrows.](docs/images/dolphin-tracking-example.jpg)
+
+*Example tracking predictions in footage of dolphins and fishers.*
+
+The models were developed using overhead footage of bottlenose and Guiana dolphins. Predictions are estimates rather than ground truth, and challenging footage, different viewing angles, or unfamiliar species may require particular care or further training.
 
 ## Installation and configuration
 
 See the [installation and configuration guide](docs/installation.md) for environment setup, model weights, and configuration. See also the [drone profile guide](docs/drone-profiles.md).
 
 ## Using Dolphin Tracker
+
+See the [full usage guide](docs/usage.md) for input formats, outputs, examples, and all command-line options.
 
 These instructions assume Dolphin Tracker is already installed and configured. Run commands from the repository root, with the appropriate environment activated.
 
@@ -23,7 +33,7 @@ These instructions assume Dolphin Tracker is already installed and configured. R
 
 3. The tracker extracts frames, tracks dolphins, estimates orientations, and writes results. With the default settings, look in `../output/tracker/video/` for `video_output.csv` and `video_predictions.mp4`, where `video` is the input filename without its extension.
 4. To include information for converting measurements to meters, provide a corresponding SRT file with `--srt /path/to/video.srt` or a manual altitude with `--altitude METERS`. Select a drone profile with `--drone_config PROFILE` when appropriate.
-5. Run `python track_from_video.py --help` for the available options. See the [usage guide](docs/usage.md) for input formats, outputs, examples, and all command-line options.
+5. Run `python track_from_video.py --help` for the available options.
 
 Paths and defaults can be changed through configuration. The output directory can also be set for a single run with `--output`.
 
@@ -39,4 +49,6 @@ See the [contribution guide](CONTRIBUTING.md) and [technical documentation](docs
 
 ## Research paper and citation
 
-*Placeholder:* Link to the research paper on arXiv and citation information.
+See the [JOSS paper source](paper/paper.md). *Placeholder:* Link to the formatted paper on arXiv and citation information.
+
+[^1]: Cantor, Mauricio, Damien R. Farine, and Fábio G. Daura-Jorge. 2023. “Foraging synchrony drives resilience in human–dolphin mutualism.” *Proceedings of the National Academy of Sciences* 120 (6): e2207739120. https://doi.org/10.1073/pnas.2207739120.
