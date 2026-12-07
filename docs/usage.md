@@ -2,15 +2,28 @@
 
 This guide assumes the software, its dependencies, model weights, and configuration are already available. See the [installation and configuration guide](installation.md). Commands below are run from the repository root, with the appropriate environment activated. Replace example paths and values with your own; quote paths containing spaces.
 
-> **Draft:** Items marked **Review needed** require clarification before this guide is finalized.
-
 ## 1. Prepare input
 
 Make the video accessible on the machine running the tracker. If you have a corresponding drone SRT file and want measurements in meters, make that file accessible as well.
 
-Alternatively, supply a dataset directory containing an `images/` directory of individual frames. The tracking code currently expects `.jpg` images with frame numbers in their filenames, such as `video_000001.jpg`. Pass the dataset directory itself, not its `images/` subdirectory. This follows the same general directory structure as an individual training dataset or dataset split, although extracted video frames do not automatically include training labels. A labeled dataset can also contain `labels/` and `tracks/` for ground truth; see [Ground truth video](#ground-truth-video).
+Alternatively, supply a dataset directory containing an `images/` directory of individual JPEG frames. For a manually prepared dataset, give the frames a common prefix followed by an underscore and sequential, zero-based, zero-padded frame numbers:
 
-**Review needed:** Document the complete supported dataset, label, and track formats and how to prepare them.
+```text
+my_video/
+  images/
+    video_000000.jpg
+    video_000001.jpg
+    video_000002.jpg
+    ...
+```
+
+Use the same padding width throughout so the filenames sort in frame order. Pass the dataset directory itself, not its `images/` subdirectory:
+
+```bash
+python track_from_video.py "/path/to/my_video" --prediction_video
+```
+
+If frames are in a split such as `my_dataset/test/images/`, pass the split directory (`my_dataset/test`), not its parent. The program does not automatically select a split. For split directories named `train`, `val`, `valid`, or `test`, the default output name combines the parent and split names; see [Find the results](#3-find-the-results). The [training guide](training.md) covers labeled dataset formats and preparation.
 
 ## 2. Run tracking
 
@@ -26,7 +39,7 @@ For tracking without an annotated video, omit `--prediction_video`:
 python track_from_video.py "/path/to/video.mp4"
 ```
 
-For a video file, the program uses FFmpeg to extract individual frames as JPEG images into a dataset directory, then runs tracking and orientation prediction and writes results. If requested, it then generates the prediction video. With the checked-in defaults, `video.mp4` produces frames such as `../data/extracted/video/images/video_000001.jpg`. Frame extraction is automatic for video input; the `--break_apart` flag is not required.
+For a video file, the program uses FFmpeg to extract individual frames as JPEG images into a dataset directory, then runs tracking and orientation prediction and writes results. If requested, it then generates the prediction video. With the checked-in defaults, `video.mp4` produces frames such as `../data/extracted/video/images/video_000001.jpg`. FFmpeg's generated filenames start at `000001`; the output `FrameIndex` still starts at zero. Frame extraction is automatic for video input; the `--break_apart` flag is not required.
 
 **Important:** The current code does **not** check for an existing dataset and skip extraction automatically. Passing the video file again invokes FFmpeg again, even if the frame directory already exists, and existing numbered frames are overwritten without a prompt. Videos with the same filename stem also share the extracted-frames location, even when they are in different input directories. Existing frames not replaced by the new extraction can remain, and the program does not check FFmpeg's return code, so a failed extraction may leave old or incomplete frames in use. Check the dataset before reusing it.
 
@@ -53,7 +66,7 @@ The output directory can include:
 | `args.yaml` | Arguments and selected paths recorded by `track_from_video.py` before tracking. Unspecified options are generally recorded as `null`, rather than the effective defaults. |
 | `video_gt.mp4` | Ground truth video, if requested for a suitable dataset. |
 
-Additional evaluation files may be produced when the dataset contains ground truth labels. Output file suffixes and directory names can be changed in the settings.
+Additional evaluation files may be produced when the dataset contains ground truth labels; see the [training guide](training.md) for evaluation metrics. Output file suffixes and directory names can be changed in the settings.
 
 Specify a different output directory with `--output`:
 
@@ -84,7 +97,9 @@ The CSV generally has one row per tracked dolphin per frame. The available colum
 
 For example, a run without SRT or manual altitude data can contain pixel, count, distance, and orientation columns but no altitude or meter columns. Orientation columns are added when there are detections to process. The exact column arrangement and contents may vary with software version and input.
 
-**Review needed:** Confirm the scientific interpretation of the angle and position conventions and document the evaluation metrics.
+**Position and orientation conventions:** Pixel positions use the image's top-left corner as the origin: X increases to the right and Y increases downward. Meter-valued positions are the pixel coordinates scaled by the ground sampling distance, not geographic coordinates; dimensions and distances are scaled the same way.
+
+Orientation angles describe the estimated head direction in the image: `0°` points right, `90°` points up, `-90°` points down, and `180°` or `-180°` points left. Positive angles rotate counterclockwise in the displayed image. They are image-relative, not geographic bearings. The orientation vector uses positive X to the right and positive Y upward, unlike image-position Y.
 
 ### Recorded run arguments
 
@@ -99,7 +114,13 @@ python track_from_video.py "/path/to/video.mp4" --prediction_video \
   --srt "/path/to/video.srt" --drone_config dji_phantom_4_pro_v2
 ```
 
-The SRT reader expects each subtitle to contain relative altitude (`rel_alt`) and focal length (`focal_len`) fields. It adds the configured estimated starting altitude to the relative altitude. For frames without matching SRT data, the program fills from the closest preceding entry, or a following entry if no preceding entry exists.
+The SRT reader expects every subtitle entry to contain bracketed relative altitude and focal length fields in the form `[rel_alt: 10.200 ...]` and `[focal_len : 240]`. It reads the digits at the start of `focal_len`, so decimal focal lengths are not read accurately. Check both fields and their formatting in a text editor before use; they are required even if the selected drone profile does not use focal length.
+
+See the [example SRT file](examples/drone-telemetry.srt) for a synthetic three-frame example modeled on a file used with the tracker. Its timestamps, locations, and other values are illustrative, not real flight data, and the file is not intended for use with the tracker. The SRT reader ignores timestamps and other fields; it only reads the relative altitude and focal length fields. The SRT file must be in UTF-8 encoding, which is standard for DJI subtitles.
+
+The reader matches subtitle indices to zero-based frame indices, not subtitle timestamps, assuming sequential entries correspond to video frames. It adds the configured estimated starting altitude to the relative altitude. For frames without matching SRT data, the program fills from the closest preceding entry, or a following entry if no preceding entry exists. Verify synchronization and the starting altitude for your recording; an SRT sampled at a different rate can produce incorrect measurements.
+
+DJI documents video subtitles as a camera feature, not a format unique to this project. Its [support reference](https://support.dji.com/help/content?customId=01700007391&spaceId=17&re=US&lang=en) lists focal-length data for the Mini 3 Pro, but not for the Phantom 4 Pro V2.0. Subtitle formats vary by model and firmware; the presence of a drone profile does not guarantee its subtitles are compatible with this parser. See the [drone profile and SRT guide](drone-profiles.md) for compatibility and frame alignment.
 
 If no suitable SRT is available, provide a constant altitude in meters:
 
@@ -121,9 +142,9 @@ python track_from_video.py "/path/to/video.mp4" --altitude 30 \
   --drone_config dji_phantom_4_pro_v2 --calibration 1.1
 ```
 
-See the [drone profile guide](drone-profiles.md) for profile creation and calibration. **Review needed:** Explain how to select or validate a profile and calibration factor, and which SRT files are supported in practice. The altitude and calibration values above are examples, not recommendations.
+See the [drone profile and SRT guide](drone-profiles.md) for selecting, creating, validating, and calibrating profiles. The altitude and calibration values above are examples, not recommendations.
 
-## Orientation filtering
+## 5. Orientation filtering
 
 Orientation predictions can sometimes point approximately 180 degrees away from the animal's likely direction. To reduce these reversals, the program compares each prediction with a window of observations for the same tracked individual. If at least the specified fraction of that window points approximately opposite to the current prediction, it flips the current angle by 180 degrees. It then applies a centered moving average to the filtered orientation vectors to smooth the result. The CSV retains the raw, filtered, and smoothed values.
 
@@ -143,7 +164,7 @@ python track_from_video.py "/path/to/video.mp4" -pv \
 
 These settings are illustrative. Filtering operates on tracked observations, which need not cover every video frame. It groups observations by track ID and does not check the distance between their centers. Consequently, a misassigned observation can affect both the reversal filter and moving average; filtering does not correct track IDs.
 
-## 5. Optional videos
+## 6. Optional videos
 
 ### Prediction video
 
@@ -166,11 +187,9 @@ Use `--ground_truth_video` (`-gv`) with a dataset directory, not a video file:
 python track_from_video.py "/path/to/dataset" --ground_truth_video
 ```
 
-This is generally useful with an already labeled dataset, often as part of retraining or evaluation, rather than ordinary video input. The dataset must contain `images/` and `labels/`; nonempty label files also need corresponding files in `tracks/`. This command still runs tracking before generating the ground truth video. `--prediction_video` and `--ground_truth_video` can be used together. See the [training guide](training.md) for labeled dataset preparation.
+This is generally useful with an already labeled dataset, often as part of retraining or evaluation, rather than ordinary video input. The dataset must contain `images/` and `labels/`; nonempty label files also need corresponding files in `tracks/`. This command still runs tracking before generating the ground truth video. `--prediction_video` and `--ground_truth_video` can be used together. See the [training guide](training.md) for labeled dataset preparation, ground truth file contents, and interpreting the visualization.
 
-**Review needed:** Document the required ground truth file contents and how to interpret the visualization.
-
-## Command-line reference
+## 7. Command-line reference
 
 Run `python track_from_video.py --help` for the help text for the installed version. Defaults below are from `cfg/settings.yaml` and can be overridden by user settings.
 
@@ -196,6 +215,4 @@ Run `python track_from_video.py --help` for the help text for the installed vers
 | `--moving_avg_window`, `-mw` | Window size for the moving average of orientation vectors after 180-degree filtering. Default: `20`; `1` effectively disables averaging. |
 | `--video_raw_angle`, `-vra` | Use raw instead of filtered, averaged orientation angles in the prediction video. |
 
-The checked-in defaults specify a detector weights file, an orientation weights file, and a tracker configuration; those paths and files must be available in the configured environment. See `cfg/settings.yaml` for the current paths.
-
-**Review needed:** Provide guidance on choosing model and tracker files.
+The checked-in defaults specify a detector weights file, an orientation weights file, and a tracker configuration; those paths and files must be available in the configured environment. See `cfg/settings.yaml` for the current paths and the [installation and configuration guide](installation.md) for choosing model and tracker files.

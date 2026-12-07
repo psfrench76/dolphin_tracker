@@ -1,0 +1,17 @@
+1
+00:00:00,000 --> 00:00:00,033
+<font size="28">SrtCnt : 1, DiffTime : 33ms
+2000-01-01 12:00:00.000
+[iso : 100] [shutter : 1/1000.0] [fnum : 170] [ev : 0] [ct : 5500] [color_md : default] [focal_len : 240] [dzoom_ratio: 10000, delta:0],[latitude: 0.000000] [longitude: 0.000000] [rel_alt: 10.000 abs_alt: 10.000] </font>
+
+2
+00:00:00,033 --> 00:00:00,066
+<font size="28">SrtCnt : 2, DiffTime : 33ms
+2000-01-01 12:00:00.033
+[iso : 100] [shutter : 1/1000.0] [fnum : 170] [ev : 0] [ct : 5500] [color_md : default] [focal_len : 240] [dzoom_ratio: 10000, delta:0],[latitude: 0.000000] [longitude: 0.000000] [rel_alt: 10.100 abs_alt: 10.100] </font>
+
+3
+00:00:00,066 --> 00:00:00,100
+<font size="28">SrtCnt : 3, DiffTime : 34ms
+2000-01-01 12:00:00.066
+[iso : 100] [shutter : 1/1000.0] [fnum : 170] [ev : 0] [ct : 5500] [color_md : default] [focal_len : 240] [dzoom_ratio: 10000, delta:0],[latitude: 0.000000] [longitude: 0.000000] [rel_alt: 10.200 abs_alt: 10.200] </font>
