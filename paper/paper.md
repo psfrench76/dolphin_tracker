@@ -103,7 +103,7 @@ The current design has clear limits: the orientation model is single-frame (no d
 
 # AI usage disclosure
 
-Generative AI was used via GitHub Copilot (chat/coding agent), powered in this session by OpenAI GPT-5.3-Codex, for manuscript/documentation drafting and revision, citation/bibliography organization, test development, and submission-stage repository cleanup (environment/configuration updates, formatting, comments, and minor refactoring).
+Generative AI was used via GitHub Copilot (chat/coding agent), powered in this session by OpenAI GPT-5.3-Codex and Copilot Fusion, for manuscript/documentation drafting and revision, citation/bibliography organization, test development, and submission-stage repository cleanup (environment/configuration updates, formatting, comments, and minor refactoring).
 
 We are not aware of material generative-AI use in the initial core software development. All AI-assisted outputs were reviewed, edited, and validated by the human authors, who made the primary scientific and architectural decisions and take full responsibility for the manuscript and software.
 
